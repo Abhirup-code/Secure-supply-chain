@@ -51,7 +51,7 @@ A short threat model for the app and its delivery pipeline. Each threat maps to 
 | Image with no known contents | A signed SBOM attestation is required |
 | Tag moved to different content after review | Tags are rewritten to the verified digest at admission; a moved tag points at unsigned content and is denied |
 | Public or look-alike image in the app namespace | `ValidatingPolicy` allows only this project's image |
-| Over-privileged pod | `ValidatingPolicy` requires non-root, no privilege escalation, dropped capabilities, seccomp, read-only root filesystem, limits; the namespace also enforces the restricted Pod Security Standard |
+| Over-privileged pod | `ValidatingPolicy` requires non-root, no privilege escalation, dropped capabilities, seccomp, read-only root filesystem, limits, no host namespaces or host files; the namespace also enforces the restricted Pod Security Standard |
 | Lateral movement from a compromised pod | Default-deny NetworkPolicy (only port 8000 in, nothing out); no service account token |
 | Policies that silently stop working | CI proves every rule in a real kind cluster with Kyverno on each pull request, and checks the production policy against every published digest |
 

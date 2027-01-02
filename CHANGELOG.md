@@ -22,6 +22,7 @@ All notable changes to this project are listed here. The format follows
   been read and parsed.
 - The Kubernetes Deployment runs v1.2.0. It was still on v1.0.0, which has no API keys and has
   the hostname bypass fixed in 1.1.0.
+- The pod policy refuses `hostPath` volumes, which give a pod the files of the node it runs on.
 
 ### Fixed
 - A URL with an unpaired surrogate (half of an emoji) caused a server error. The fuzzer was
