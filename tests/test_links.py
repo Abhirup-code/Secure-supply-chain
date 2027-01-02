@@ -303,3 +303,13 @@ def test_url_with_a_username_or_password_is_rejected(client, url):
 
 def test_an_at_sign_after_the_host_is_fine(client):
     assert create(client, "https://example.com/@user?mail=a@b.example").status_code == 201
+
+
+@pytest.mark.parametrize("url", ["https://example.com/\ud83d", "https://example.com/?q=\udc00"])
+def test_url_with_half_a_character_is_rejected(client, url):
+    """Valid JSON that cannot be written as UTF-8. It reached the database and was a 500."""
+    assert create(client, url).status_code == 400
+
+
+def test_a_whole_emoji_still_works(client):
+    assert create(client, "https://example.com/\U0001f525").status_code == 201

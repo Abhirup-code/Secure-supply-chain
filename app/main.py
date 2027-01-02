@@ -231,6 +231,9 @@ def create_app(db_path=None, rate_limit=None, api_key_hashes=None):
             return jsonify(error="url is required"), 400
         if len(url) > MAX_URL_LENGTH:
             return jsonify(error="url too long"), 400
+        if any(0xD800 <= ord(ch) <= 0xDFFF for ch in url):
+            # Half of an emoji ("\\ud83d" on its own) is valid JSON and cannot be stored as UTF-8.
+            return jsonify(error="url must be valid Unicode"), 400
         if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in url):
             # Control characters (newline, tab, NUL, ...) enable header injection and parser
             # confusion, and broke the redirect for stored links. Found by the Atheris fuzz test.

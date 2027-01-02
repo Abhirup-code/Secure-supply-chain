@@ -18,6 +18,10 @@ All notable changes to this project are listed here. The format follows
 - URLs with a username or password are refused. `https://bank.com@evil.example` is a common
   phishing trick, and real credentials in a link would be readable by anyone with its code.
 
+### Fixed
+- A URL with an unpaired surrogate (half of an emoji) caused a server error. The fuzzer was
+  told to leave these out, so it could not find it; it no longer does.
+
 ## [1.2.0] - 2026-10-24
 
 ### Security

@@ -85,14 +85,11 @@ def test_one_input(data):
     choice = fdp.ConsumeIntInRange(0, 4)
     if choice == 0:
         # Structured URL built from risky parts plus fuzzed path
-        url = (
-            f"{fdp.PickValueInList(SCHEMES)}://{fdp.PickValueInList(HOSTS)}"
-            f"{fdp.ConsumeUnicodeNoSurrogates(64)}"
-        )
+        url = f"{fdp.PickValueInList(SCHEMES)}://{fdp.PickValueInList(HOSTS)}{fdp.ConsumeUnicode(64)}"
         check_create(url)
     elif choice == 1:
         # Completely free-form URL string
-        check_create(fdp.ConsumeUnicodeNoSurrogates(4096))
+        check_create(fdp.ConsumeUnicode(4096))
     elif choice == 2:
         # Raw request body: malformed JSON, wrong types, binary data
         body = fdp.ConsumeBytes(512)
