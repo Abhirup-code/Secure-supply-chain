@@ -141,6 +141,21 @@ class RateLimiter:
             return count <= self.limit, retry_after
 
 
+def client_key(address):
+    """What the rate limit counts by: an IPv4 address, or the /64 network of an IPv6 one.
+
+    One IPv6 customer gets at least a /64, which is 2**64 addresses, so a limit on single
+    addresses is no limit to them.
+    """
+    try:
+        ip = ipaddress.ip_address(address or "")
+    except ValueError:
+        return "unknown"
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return str(ip) if ip.version == 4 else str(ipaddress.ip_network((int(ip), 64), strict=False))
+
+
 def load_api_key_hashes_setting():
     """Read key hashes from the file in API_KEY_HASHES_FILE (for example a mounted Kubernetes
     Secret), or else from API_KEY_HASHES. A missing file means no keys: writes are refused."""
@@ -178,7 +193,7 @@ def create_app(db_path=None, rate_limit=None, api_key_hashes=None):
 
     def rate_limited_or_unauthorized():
         """Return an error response if the request is over the rate limit or has no valid key."""
-        allowed, retry_after = limiter.check(request.remote_addr or "unknown")
+        allowed, retry_after = limiter.check(client_key(request.remote_addr))
         if not allowed:
             resp = jsonify(error="rate limit exceeded, try again later")
             resp.status_code = 429

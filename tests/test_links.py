@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from app.main import RateLimiter
+from app.main import RateLimiter, client_key
 
 
 def create(client, url):
@@ -338,3 +338,24 @@ def test_forgetting_old_clients_does_not_free_a_current_one():
     assert limiter.check("current")[0] is True
     time.sleep(0.1)  # the old window is over, the current one is not
     assert limiter.check("current")[0] is False
+
+
+def test_rate_limit_covers_a_whole_ipv6_network(limited_client):
+    """Three requests are allowed. Changing address inside one /64 used to start again each time."""
+    statuses = [
+        limited_client.post(
+            "/api/links",
+            json={"url": "https://example.com"},
+            environ_overrides={"REMOTE_ADDR": f"2001:db8:0:1::{n:x}"},
+        ).status_code
+        for n in range(1, 5)
+    ]
+    assert statuses == [201, 201, 201, 429]
+
+
+def test_what_the_rate_limit_counts_by():
+    assert client_key("203.0.113.7") == "203.0.113.7"
+    assert client_key("::ffff:203.0.113.7") == "203.0.113.7"
+    assert client_key("2001:db8:0:1::5") == client_key("2001:db8:0:1:ffff::9")
+    assert client_key("2001:db8:0:1::5") != client_key("2001:db8:0:2::5")
+    assert client_key(None) == "unknown"

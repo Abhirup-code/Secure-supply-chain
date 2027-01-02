@@ -17,6 +17,7 @@ All notable changes to this project are listed here. The format follows
   `example.com` and opens `localhost` in a browser.
 - URLs with a username or password are refused. `https://bank.com@evil.example` is a common
   phishing trick, and real credentials in a link would be readable by anyone with its code.
+- The rate limit counts an IPv6 /64 network as one client. Changing address inside it reset the count.
 
 ### Fixed
 - A URL with an unpaired surrogate (half of an emoji) caused a server error. The fuzzer was
