@@ -39,6 +39,7 @@ A short threat model for the app and its delivery pipeline. Each threat maps to 
 | Vulnerable dependency added in a PR | pip-audit (every lock file, CI tools included) and dependency-review fail the check |
 | Tampered or swapped image | Image signed by digest with cosign (keyless OIDC); signed SBOM and SLSA provenance; all verified before the image is trusted |
 | Compromised tool download in CI | Tools pinned to a version and SHA-256 checksum (`scripts/install-tools.sh`) |
+| Scanner image replaced under the same tag | ZAP runs from an image pinned by digest |
 | Release from unreviewed code | Release tags must point at a commit already on `main` |
 | Unreviewed changes reaching main | Branch protection with required checks (repository setting) |
 
