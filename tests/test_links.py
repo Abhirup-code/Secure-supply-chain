@@ -320,3 +320,21 @@ def test_a_head_request_is_not_a_hit(client):
     code = create(client, "https://example.com").get_json()["code"]
     assert client.head(f"/{code}").headers["Location"] == "https://example.com"
     assert client.get(f"/api/links/{code}").get_json()["hits"] == 0
+
+
+def test_rate_limiter_forgets_old_clients():
+    limiter = RateLimiter(limit=1, window_seconds=0.05)
+    for n in range(500):
+        limiter.check(f"client-{n}")
+    time.sleep(0.06)
+    limiter.check("someone-new")
+    assert list(limiter._hits) == ["someone-new"]
+
+
+def test_forgetting_old_clients_does_not_free_a_current_one():
+    limiter = RateLimiter(limit=1, window_seconds=0.2)
+    limiter.check("old")
+    time.sleep(0.12)
+    assert limiter.check("current")[0] is True
+    time.sleep(0.1)  # the old window is over, the current one is not
+    assert limiter.check("current")[0] is False

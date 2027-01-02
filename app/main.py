@@ -120,12 +120,18 @@ class RateLimiter:
         self.limit = limit
         self.window = window_seconds
         self._hits = {}
+        self._swept = time.monotonic()
         self._lock = threading.Lock()
 
     def check(self, key):
         """Record a request and return (allowed, seconds_until_reset)."""
         now = time.monotonic()
         with self._lock:
+            if now - self._swept >= self.window:
+                # Forget clients whose window is over. Nothing was ever removed before, so every
+                # address that had written once stayed in memory until the process ended.
+                self._hits = {k: hit for k, hit in self._hits.items() if now - hit[0] < self.window}
+                self._swept = now
             start, count = self._hits.get(key, (now, 0))
             if now - start >= self.window:
                 start, count = now, 0
