@@ -359,3 +359,25 @@ def test_what_the_rate_limit_counts_by():
     assert client_key("2001:db8:0:1::5") == client_key("2001:db8:0:1:ffff::9")
     assert client_key("2001:db8:0:1::5") != client_key("2001:db8:0:2::5")
     assert client_key(None) == "unknown"
+
+
+def test_every_error_is_json(client):
+    for method, path, status in [
+        ("get", "/doesnotexist", 404),
+        ("get", "/no/such/page", 404),
+        ("put", "/api/links", 405),
+        ("get", "/api/links", 405),
+    ]:
+        r = getattr(client, method)(path)
+        assert r.status_code == status
+        assert r.get_json()["error"]
+    assert "POST" in client.put("/api/links").headers["Allow"]
+
+
+def test_a_crash_says_nothing_about_the_cause(client, monkeypatch):
+    client.application.config.update(TESTING=False, PROPAGATE_EXCEPTIONS=False)
+    monkeypatch.setattr("app.main.is_internal_host", lambda host: 1 / 0)
+    r = create(client, "https://example.com")
+    assert r.status_code == 500
+    assert "division" not in r.get_data(as_text=True)
+    assert r.get_json()["error"]

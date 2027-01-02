@@ -24,6 +24,7 @@ All notable changes to this project are listed here. The format follows
   told to leave these out, so it could not find it; it no longer does.
 - `HEAD` requests, which link checkers and chat previews send, no longer count as hits.
 - The rate limiter forgets clients once their window is over. Its memory only ever grew.
+- Every error is JSON. An unknown page, a wrong method, and a server error returned HTML.
 
 ## [1.2.0] - 2026-10-24
 

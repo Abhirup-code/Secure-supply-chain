@@ -23,6 +23,7 @@ import time
 from urllib.parse import urlparse
 
 from flask import Flask, abort, g, jsonify, redirect, request
+from werkzeug.exceptions import HTTPException
 
 MAX_URL_LENGTH = 2048
 ALLOWED_SCHEMES = {"http", "https"}
@@ -205,6 +206,14 @@ def create_app(db_path=None, rate_limit=None, api_key_hashes=None):
             resp.headers["WWW-Authenticate"] = 'Bearer realm="links"'
             return resp
         return None
+
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        # Keep the original response for its headers, such as Allow on a 405.
+        resp = error.get_response()
+        resp.data = jsonify(error=error.description).data
+        resp.content_type = "application/json"
+        return resp
 
     def get_db():
         if "db" not in g:
