@@ -36,7 +36,7 @@ A short threat model for the app and its delivery pipeline. Each threat maps to 
 | Compromised third-party action | Actions pinned to full commit SHAs; zizmor and CodeQL (actions) lint workflows |
 | Over-privileged workflow token | Default `contents: read`; write scopes only on the job that needs them |
 | Leaked secrets in code or history | gitleaks scans full history on every push and PR |
-| Vulnerable dependency added in a PR | pip-audit and dependency-review fail the check |
+| Vulnerable dependency added in a PR | pip-audit (every lock file, CI tools included) and dependency-review fail the check |
 | Tampered or swapped image | Image signed by digest with cosign (keyless OIDC); signed SBOM and SLSA provenance; all verified before the image is trusted |
 | Compromised tool download in CI | Tools pinned to a version and SHA-256 checksum (`scripts/install-tools.sh`) |
 | Release from unreviewed code | Release tags must point at a commit already on `main` |
