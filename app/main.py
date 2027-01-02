@@ -91,11 +91,15 @@ def is_internal_host(hostname):
         return True  # a number that is not an address leads nowhere useful, so refuse it
     if ip is None:
         return False
+    # is_global is the strict test: it also leaves out 100.64.0.0/10, the range shared inside
+    # provider networks, where Alibaba Cloud keeps its metadata service (100.100.100.200).
     return (
-        ip.is_private
+        not ip.is_global
+        or ip.is_private
         or ip.is_loopback
         or ip.is_link_local
         or ip.is_reserved
+        or getattr(ip, "is_site_local", False)
         or ip.is_multicast
         or ip.is_unspecified
     )

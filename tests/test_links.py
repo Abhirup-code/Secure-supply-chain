@@ -239,3 +239,16 @@ def test_other_ways_to_write_an_internal_ipv4_address_are_rejected(client, host)
 @pytest.mark.parametrize("host", ["134744072", "8.8.2056", "0x08.8.8.8", "1password.com", "example.0x.com"])
 def test_public_addresses_and_names_with_numbers_still_work(client, host):
     assert create(client, f"http://{host}/").status_code == 201
+
+
+@pytest.mark.parametrize(
+    "host",
+    ["100.100.100.200", "100.64.0.1", "100.127.255.254", "[fec0::1]", "[fd00:ec2::254]", "[::ffff:10.0.0.1]"],
+)
+def test_ranges_that_are_not_on_the_public_internet_are_rejected(client, host):
+    assert create(client, f"http://{host}/latest/meta-data").status_code == 400
+
+
+def test_the_neighbours_of_a_blocked_range_are_allowed(client):
+    for host in ("100.63.255.255", "100.128.0.1", "[2606:4700:4700::1111]"):
+        assert create(client, f"http://{host}/").status_code == 201

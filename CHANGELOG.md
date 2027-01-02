@@ -9,6 +9,8 @@ All notable changes to this project are listed here. The format follows
 ### Security
 - Fixed an internal-address blocklist bypass: `http://2130706433`, `http://0x7f.1`,
   `http://0177.0.0.1`, and `http://127.1` all open 127.0.0.1 in a browser and were accepted.
+- Links to the shared range `100.64.0.0/10` are refused. It holds Alibaba Cloud's metadata
+  service at `100.100.100.200`, which was accepted. So are old IPv6 site-local addresses.
 
 ## [1.2.0] - 2026-10-24
 

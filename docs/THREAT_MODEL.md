@@ -10,7 +10,7 @@ A short threat model for the app and its delivery pipeline. Each threat maps to 
 | Tampering | SQL injection through a short code | Parameterized queries only; test `test_sql_injection_attempt_is_harmless` |
 | Elevation / XSS | Storing a `javascript:` or `data:` link that runs in a victim's browser | Scheme allowlist (http, https); parametrized test of dangerous URLs |
 | Information disclosure | Guessing other users' short codes | Codes from `secrets.token_urlsafe`; uniqueness test |
-| Information disclosure / SSRF-style abuse | Short links pointing at internal hosts or the cloud metadata service, including Unicode look-alikes (`localhost。`, full-width digits) | Block loopback, private, link-local, and reserved IPs plus `localhost`, including short, octal, and hex IPv4 forms, checked on the IDNA-normalized hostname; parametrized tests; fuzzing |
+| Information disclosure / SSRF-style abuse | Short links pointing at internal hosts or the cloud metadata service, including Unicode look-alikes (`localhost。`, full-width digits) | Block every IP that is not on the public internet plus `localhost`, including short, octal, and hex IPv4 forms, checked on the IDNA-normalized hostname; parametrized tests; fuzzing |
 | Tampering / header injection | Control characters (newline, tab) inside a URL | Rejected at creation; found and verified by fuzzing |
 | Denial of service | Malformed JSON, non-object bodies, unparseable hosts or ports causing server errors | Validated and rejected with 400; Atheris fuzzes these inputs on every PR |
 | Denial of service | Very large payloads | URL length limit (2,048 characters) |
