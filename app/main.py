@@ -235,6 +235,10 @@ def create_app(db_path=None, rate_limit=None, api_key_hashes=None):
             # Control characters (newline, tab, NUL, ...) enable header injection and parser
             # confusion, and broke the redirect for stored links. Found by the Atheris fuzz test.
             return jsonify(error="url must not contain control characters"), 400
+        if "\\" in url:
+            # Browsers read a backslash as a slash and Python does not, so the two disagree about
+            # where the host ends: http://localhost\\@example.com opens localhost.
+            return jsonify(error="url must not contain a backslash"), 400
         try:
             parsed = urlparse(url)
             # Check the hostname the way browsers and DNS will see it. IDNA normalization turns

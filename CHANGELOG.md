@@ -13,6 +13,8 @@ All notable changes to this project are listed here. The format follows
   service at `100.100.100.200`, which was accepted. So are old IPv6 site-local addresses.
 - Names ending in `.internal`, `.local`, and `.home.arpa` are refused. Only one of them,
   `metadata.google.internal`, used to be.
+- URLs containing a backslash are refused. `http://localhost\@example.com` was checked as
+  `example.com` and opens `localhost` in a browser.
 
 ## [1.2.0] - 2026-10-24
 

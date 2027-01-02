@@ -68,6 +68,8 @@ def check_create(url):
     # Invariants: anything accepted must satisfy every validation rule.
     assert parsed.scheme.lower() in ALLOWED_SCHEMES, f"accepted bad scheme: {stored!r}"
     assert parsed.netloc, f"accepted URL with no host: {stored!r}"
+    # A browser and urlparse have to agree on where the host ends, or the next check means nothing.
+    assert "\\" not in stored, f"accepted a backslash: {stored!r}"
     assert len(stored) <= MAX_URL_LENGTH, "accepted an over-long URL"
     assert not is_internal_host(parsed.hostname), f"accepted internal host: {stored!r}"
     follow = CLIENT.get(f"/{resp.get_json()['code']}")

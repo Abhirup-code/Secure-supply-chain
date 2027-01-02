@@ -272,3 +272,21 @@ def test_names_for_private_networks_are_rejected(client, host):
 def test_a_name_that_only_contains_a_private_ending_is_allowed(client):
     for host in ("internal.example.com", "mylocal.com", "notinternal.net"):
         assert create(client, f"https://{host}/").status_code == 201
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://localhost\\@example.com/",
+        "http://127.0.0.1\\.example.com/",
+        "https:\\\\example.com",
+        "https://example.com/a\\b",
+    ],
+)
+def test_url_with_a_backslash_is_rejected(client, url):
+    """The first two read as example.com here and as an internal host in a browser."""
+    assert create(client, url).status_code == 400
+
+
+def test_an_encoded_backslash_is_fine(client):
+    assert create(client, "https://example.com/a%5Cb").status_code == 201
