@@ -26,7 +26,10 @@ from flask import Flask, abort, g, jsonify, redirect, request
 
 MAX_URL_LENGTH = 2048
 ALLOWED_SCHEMES = {"http", "https"}
-BLOCKED_HOSTNAMES = {"localhost", "localhost.localdomain", "metadata.google.internal"}
+# Endings that only mean something inside a private network. .internal is reserved for that use, and
+# cloud providers put instance names under it; .local is for devices on the same network.
+BLOCKED_SUFFIXES = (".localhost", ".internal", ".local", ".home.arpa")
+BLOCKED_HOSTNAMES = {"localhost", "localhost.localdomain"}
 MAX_API_KEY_LENGTH = 256
 _NUMBER = re.compile(r"[0-9]+|0[xX][0-9a-fA-F]*")
 _SHA256_HEX = re.compile(r"[0-9a-f]{64}")
@@ -83,7 +86,7 @@ def is_internal_host(hostname):
     literals are checked, including the short, octal, and hex forms of an IPv4 address.
     """
     host = (hostname or "").strip(".").lower()
-    if host in BLOCKED_HOSTNAMES or host.endswith(".localhost"):
+    if host in BLOCKED_HOSTNAMES or host.endswith(BLOCKED_SUFFIXES):
         return True
     try:
         ip = parse_ip(host)

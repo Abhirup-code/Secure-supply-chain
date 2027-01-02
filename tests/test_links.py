@@ -252,3 +252,23 @@ def test_ranges_that_are_not_on_the_public_internet_are_rejected(client, host):
 def test_the_neighbours_of_a_blocked_range_are_allowed(client):
     for host in ("100.63.255.255", "100.128.0.1", "[2606:4700:4700::1111]"):
         assert create(client, f"http://{host}/").status_code == 201
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "ip-10-0-0-5.ec2.internal",
+        "vm.c.my-project.internal",
+        "METADATA.GOOGLE.INTERNAL.",
+        "links.links.svc.cluster.local",
+        "printer.local",
+        "router.home.arpa",
+    ],
+)
+def test_names_for_private_networks_are_rejected(client, host):
+    assert create(client, f"http://{host}/").status_code == 400
+
+
+def test_a_name_that_only_contains_a_private_ending_is_allowed(client):
+    for host in ("internal.example.com", "mylocal.com", "notinternal.net"):
+        assert create(client, f"https://{host}/").status_code == 201
