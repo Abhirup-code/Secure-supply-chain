@@ -161,12 +161,15 @@ Send the key as `Authorization: Bearer <key>`. The server is configured with SHA
 
 ## Releasing
 
+Move the version in `CHANGELOG.md` and the image tag in `k8s/app/deployment.yaml` together; a test
+checks that they match. Then, once that is on `main`:
+
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.3.0
+git push origin v1.3.0
 ```
 
-The Release workflow checks that the tag is on `main`, publishes a signed `:v1.0.0` image with its SBOM and provenance, and creates a GitHub Release with the SBOM attached.
+The Release workflow checks that the tag is on `main`, publishes a signed `:v1.3.0` image with its SBOM and provenance, and creates a GitHub Release with the SBOM attached.
 
 ## Updating dependencies
 

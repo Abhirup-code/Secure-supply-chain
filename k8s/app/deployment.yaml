@@ -35,7 +35,7 @@ spec:
         - name: links
           # A release tag. At admission, Kyverno checks the signature and attestations
           # and rewrites this to the exact signed digest.
-          image: ghcr.io/abhirup-code/secure-supply-chain:v1.0.0
+          image: ghcr.io/abhirup-code/secure-supply-chain:v1.2.0
           ports:
             - name: http
               containerPort: 8000

@@ -20,6 +20,8 @@ All notable changes to this project are listed here. The format follows
 - The rate limit counts an IPv6 /64 network as one client. Changing address inside it reset the count.
 - Request bodies are limited to 32 KB. The URL limit was only checked after the whole body had
   been read and parsed.
+- The Kubernetes Deployment runs v1.2.0. It was still on v1.0.0, which has no API keys and has
+  the hostname bypass fixed in 1.1.0.
 
 ### Fixed
 - A URL with an unpaired surrogate (half of an emoji) caused a server error. The fuzzer was
