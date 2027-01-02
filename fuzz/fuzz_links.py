@@ -51,6 +51,10 @@ HOSTS = [
     "localhost\u3002",
     "\uff11\uff12\uff17.0.0.1",
     "b\u00fccher.example",
+    "2130706433",
+    "0x7f.1",
+    "0177.0.0.1",
+    "127.1",
 ]
 
 
@@ -64,6 +68,8 @@ def check_create(url):
     # Invariants: anything accepted must satisfy every validation rule.
     assert parsed.scheme.lower() in ALLOWED_SCHEMES, f"accepted bad scheme: {stored!r}"
     assert parsed.netloc, f"accepted URL with no host: {stored!r}"
+    # A browser and urlparse have to agree on where the host ends, or the next check means nothing.
+    assert "\\" not in stored, f"accepted a backslash: {stored!r}"
     assert len(stored) <= MAX_URL_LENGTH, "accepted an over-long URL"
     assert not is_internal_host(parsed.hostname), f"accepted internal host: {stored!r}"
     follow = CLIENT.get(f"/{resp.get_json()['code']}")
@@ -79,14 +85,11 @@ def test_one_input(data):
     choice = fdp.ConsumeIntInRange(0, 4)
     if choice == 0:
         # Structured URL built from risky parts plus fuzzed path
-        url = (
-            f"{fdp.PickValueInList(SCHEMES)}://{fdp.PickValueInList(HOSTS)}"
-            f"{fdp.ConsumeUnicodeNoSurrogates(64)}"
-        )
+        url = f"{fdp.PickValueInList(SCHEMES)}://{fdp.PickValueInList(HOSTS)}{fdp.ConsumeUnicode(64)}"
         check_create(url)
     elif choice == 1:
         # Completely free-form URL string
-        check_create(fdp.ConsumeUnicodeNoSurrogates(4096))
+        check_create(fdp.ConsumeUnicode(4096))
     elif choice == 2:
         # Raw request body: malformed JSON, wrong types, binary data
         body = fdp.ConsumeBytes(512)

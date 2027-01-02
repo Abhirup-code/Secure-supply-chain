@@ -36,6 +36,7 @@ results:
       - bad-writable-root-fs
       - bad-no-limits
       - bad-host-network
+      - bad-host-path
     result: fail
   - isValidatingPolicy: true
     policy: restrict-image-registries

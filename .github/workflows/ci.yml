@@ -186,8 +186,10 @@ jobs:
           mkdir -p zap
           cp docs/openapi.yaml .zap/rules.tsv zap/
           chmod -R a+rwX zap
+          # Pinned by digest like everything else here. This container is given an API key and the
+          # runner's network. To upgrade: docker pull ghcr.io/zaproxy/zaproxy:stable
           docker run --rm --network host -e ZAP_AUTH_HEADER_VALUE -e ZAP_AUTH_HEADER_SITE=localhost \
-            -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy@sha256:fe2488fefce791fb4cb8588a19b0a3b055f50c66fb6fb729e0f91e3a2c9d88d8 \
             zap-api-scan.py -t openapi.yaml -f openapi -O http://localhost:8000 \
             -c rules.tsv -I -r zap-report.html -J zap-report.json
       - name: Upload ZAP report

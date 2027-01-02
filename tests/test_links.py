@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from app.main import RateLimiter
+from app.main import RateLimiter, client_key
 
 
 def create(client, url):
@@ -208,3 +208,189 @@ def test_unicode_lookalike_internal_hosts_are_rejected(client, url):
 
 def test_international_domain_names_still_work(client):
     assert create(client, "https://b\u00fccher.example/").status_code == 201
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "2130706433",  # 127.0.0.1 as one number
+        "0x7f000001",
+        "0x7F.1",
+        "0177.0.0.1",  # octal
+        "127.1",
+        "10.1",
+        "192.168.257",
+        "2852039166",  # 169.254.169.254, the cloud metadata service
+        "0xa9fe.0xa9fe",
+        "0",
+        "127.1.",
+        "1.2.3.4.5",  # ends in a number, so a browser refuses it
+        "256.1.1.1",
+        "4294967296",
+        "08.1.1.1",
+    ],
+)
+def test_other_ways_to_write_an_internal_ipv4_address_are_rejected(client, host):
+    """A browser opens 127.0.0.1 for most of these. They were stored, because only the usual
+    four decimal numbers were recognized as an address."""
+    assert create(client, f"http://{host}/").status_code == 400
+
+
+@pytest.mark.parametrize("host", ["134744072", "8.8.2056", "0x08.8.8.8", "1password.com", "example.0x.com"])
+def test_public_addresses_and_names_with_numbers_still_work(client, host):
+    assert create(client, f"http://{host}/").status_code == 201
+
+
+@pytest.mark.parametrize(
+    "host",
+    ["100.100.100.200", "100.64.0.1", "100.127.255.254", "[fec0::1]", "[fd00:ec2::254]", "[::ffff:10.0.0.1]"],
+)
+def test_ranges_that_are_not_on_the_public_internet_are_rejected(client, host):
+    assert create(client, f"http://{host}/latest/meta-data").status_code == 400
+
+
+def test_the_neighbours_of_a_blocked_range_are_allowed(client):
+    for host in ("100.63.255.255", "100.128.0.1", "[2606:4700:4700::1111]"):
+        assert create(client, f"http://{host}/").status_code == 201
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "ip-10-0-0-5.ec2.internal",
+        "vm.c.my-project.internal",
+        "METADATA.GOOGLE.INTERNAL.",
+        "links.links.svc.cluster.local",
+        "printer.local",
+        "router.home.arpa",
+    ],
+)
+def test_names_for_private_networks_are_rejected(client, host):
+    assert create(client, f"http://{host}/").status_code == 400
+
+
+def test_a_name_that_only_contains_a_private_ending_is_allowed(client):
+    for host in ("internal.example.com", "mylocal.com", "notinternal.net"):
+        assert create(client, f"https://{host}/").status_code == 201
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://localhost\\@example.com/",
+        "http://127.0.0.1\\.example.com/",
+        "https:\\\\example.com",
+        "https://example.com/a\\b",
+    ],
+)
+def test_url_with_a_backslash_is_rejected(client, url):
+    """The first two read as example.com here and as an internal host in a browser."""
+    assert create(client, url).status_code == 400
+
+
+def test_an_encoded_backslash_is_fine(client):
+    assert create(client, "https://example.com/a%5Cb").status_code == 201
+
+
+@pytest.mark.parametrize(
+    "url", ["https://bank.com@evil.example/", "https://user:secret@example.com/", "https://@example.com/"]
+)
+def test_url_with_a_username_or_password_is_rejected(client, url):
+    r = create(client, url)
+    assert r.status_code == 400
+    assert "username" in r.get_json()["error"]
+
+
+def test_an_at_sign_after_the_host_is_fine(client):
+    assert create(client, "https://example.com/@user?mail=a@b.example").status_code == 201
+
+
+@pytest.mark.parametrize("url", ["https://example.com/\ud83d", "https://example.com/?q=\udc00"])
+def test_url_with_half_a_character_is_rejected(client, url):
+    """Valid JSON that cannot be written as UTF-8. It reached the database and was a 500."""
+    assert create(client, url).status_code == 400
+
+
+def test_a_whole_emoji_still_works(client):
+    assert create(client, "https://example.com/\U0001f525").status_code == 201
+
+
+def test_a_head_request_is_not_a_hit(client):
+    """Link checkers and chat previews ask with HEAD. Each one counted as a visitor."""
+    code = create(client, "https://example.com").get_json()["code"]
+    assert client.head(f"/{code}").headers["Location"] == "https://example.com"
+    assert client.get(f"/api/links/{code}").get_json()["hits"] == 0
+
+
+def test_rate_limiter_forgets_old_clients():
+    limiter = RateLimiter(limit=1, window_seconds=0.05)
+    for n in range(500):
+        limiter.check(f"client-{n}")
+    time.sleep(0.06)
+    limiter.check("someone-new")
+    assert list(limiter._hits) == ["someone-new"]
+
+
+def test_forgetting_old_clients_does_not_free_a_current_one():
+    limiter = RateLimiter(limit=1, window_seconds=0.2)
+    limiter.check("old")
+    time.sleep(0.12)
+    assert limiter.check("current")[0] is True
+    time.sleep(0.1)  # the old window is over, the current one is not
+    assert limiter.check("current")[0] is False
+
+
+def test_rate_limit_covers_a_whole_ipv6_network(limited_client):
+    """Three requests are allowed. Changing address inside one /64 used to start again each time."""
+    statuses = [
+        limited_client.post(
+            "/api/links",
+            json={"url": "https://example.com"},
+            environ_overrides={"REMOTE_ADDR": f"2001:db8:0:1::{n:x}"},
+        ).status_code
+        for n in range(1, 5)
+    ]
+    assert statuses == [201, 201, 201, 429]
+
+
+def test_what_the_rate_limit_counts_by():
+    assert client_key("203.0.113.7") == "203.0.113.7"
+    assert client_key("::ffff:203.0.113.7") == "203.0.113.7"
+    assert client_key("2001:db8:0:1::5") == client_key("2001:db8:0:1:ffff::9")
+    assert client_key("2001:db8:0:1::5") != client_key("2001:db8:0:2::5")
+    assert client_key(None) == "unknown"
+
+
+def test_every_error_is_json(client):
+    for method, path, status in [
+        ("get", "/doesnotexist", 404),
+        ("get", "/no/such/page", 404),
+        ("put", "/api/links", 405),
+        ("get", "/api/links", 405),
+    ]:
+        r = getattr(client, method)(path)
+        assert r.status_code == status
+        assert r.get_json()["error"]
+    assert "POST" in client.put("/api/links").headers["Allow"]
+
+
+def test_a_crash_says_nothing_about_the_cause(client, monkeypatch):
+    client.application.config.update(TESTING=False, PROPAGATE_EXCEPTIONS=False)
+    monkeypatch.setattr("app.main.is_internal_host", lambda host: 1 / 0)
+    r = create(client, "https://example.com")
+    assert r.status_code == 500
+    assert "division" not in r.get_data(as_text=True)
+    assert r.get_json()["error"]
+
+
+def test_a_huge_body_is_refused_before_it_is_read(client):
+    """30 MB was read and parsed to find out that the URL in it was too long."""
+    r = create(client, "https://example.com/" + "a" * 100_000)
+    assert r.status_code == 413
+    assert r.get_json()["error"]
+
+
+def test_the_longest_url_fits_however_it_is_escaped(client):
+    url = "https://example.com/" + "\U0001f525" * (2048 - 20)
+    assert len(url) == 2048
+    assert create(client, url).status_code == 201

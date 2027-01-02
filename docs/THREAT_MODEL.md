@@ -10,11 +10,13 @@ A short threat model for the app and its delivery pipeline. Each threat maps to 
 | Tampering | SQL injection through a short code | Parameterized queries only; test `test_sql_injection_attempt_is_harmless` |
 | Elevation / XSS | Storing a `javascript:` or `data:` link that runs in a victim's browser | Scheme allowlist (http, https); parametrized test of dangerous URLs |
 | Information disclosure | Guessing other users' short codes | Codes from `secrets.token_urlsafe`; uniqueness test |
-| Information disclosure / SSRF-style abuse | Short links pointing at internal hosts or the cloud metadata service, including Unicode look-alikes (`localhost。`, full-width digits) | Block loopback, private, link-local, and reserved IPs plus `localhost`, checked on the IDNA-normalized hostname; parametrized tests; fuzzing |
+| Information disclosure / SSRF-style abuse | Short links pointing at internal hosts or the cloud metadata service, including Unicode look-alikes (`localhost。`, full-width digits) | Block every IP that is not on the public internet plus `localhost`, `.internal`, `.local`, and `.home.arpa` names, including short, octal, and hex IPv4 forms, checked on the IDNA-normalized hostname; parametrized tests; fuzzing |
+| Information disclosure / SSRF-style abuse | A backslash makes a browser and the server read different hosts (`http://localhost\@example.com`) | Backslashes are rejected; parametrized tests; fuzzing |
+| Spoofing | A link dressed up as another site (`https://bank.com@evil.example`) | URLs with a username or password are rejected |
 | Tampering / header injection | Control characters (newline, tab) inside a URL | Rejected at creation; found and verified by fuzzing |
 | Denial of service | Malformed JSON, non-object bodies, unparseable hosts or ports causing server errors | Validated and rejected with 400; Atheris fuzzes these inputs on every PR |
-| Denial of service | Very large payloads | URL length limit (2,048 characters) |
-| Denial of service / spam | Flooding the API with link creation | Per-IP rate limit on `POST /api/links` (default 30/minute) returning 429 with `Retry-After` |
+| Denial of service | Very large payloads | Request body limit (32 KB) and URL length limit (2,048 characters) |
+| Denial of service / spam | Flooding the API with link creation | Rate limit per IPv4 address or IPv6 /64 network on creating and deleting links (default 30/minute) returning 429 with `Retry-After` |
 | Information disclosure | Clickjacking, MIME sniffing | CSP `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff` headers |
 
 ## Container
@@ -34,9 +36,10 @@ A short threat model for the app and its delivery pipeline. Each threat maps to 
 | Compromised third-party action | Actions pinned to full commit SHAs; zizmor and CodeQL (actions) lint workflows |
 | Over-privileged workflow token | Default `contents: read`; write scopes only on the job that needs them |
 | Leaked secrets in code or history | gitleaks scans full history on every push and PR |
-| Vulnerable dependency added in a PR | pip-audit and dependency-review fail the check |
+| Vulnerable dependency added in a PR | pip-audit (every lock file, CI tools included) and dependency-review fail the check |
 | Tampered or swapped image | Image signed by digest with cosign (keyless OIDC); signed SBOM and SLSA provenance; all verified before the image is trusted |
 | Compromised tool download in CI | Tools pinned to a version and SHA-256 checksum (`scripts/install-tools.sh`) |
+| Scanner image replaced under the same tag | ZAP runs from an image pinned by digest |
 | Release from unreviewed code | Release tags must point at a commit already on `main` |
 | Unreviewed changes reaching main | Branch protection with required checks (repository setting) |
 
@@ -49,7 +52,7 @@ A short threat model for the app and its delivery pipeline. Each threat maps to 
 | Image with no known contents | A signed SBOM attestation is required |
 | Tag moved to different content after review | Tags are rewritten to the verified digest at admission; a moved tag points at unsigned content and is denied |
 | Public or look-alike image in the app namespace | `ValidatingPolicy` allows only this project's image |
-| Over-privileged pod | `ValidatingPolicy` requires non-root, no privilege escalation, dropped capabilities, seccomp, read-only root filesystem, limits; the namespace also enforces the restricted Pod Security Standard |
+| Over-privileged pod | `ValidatingPolicy` requires non-root, no privilege escalation, dropped capabilities, seccomp, read-only root filesystem, limits, no host namespaces or host files; the namespace also enforces the restricted Pod Security Standard |
 | Lateral movement from a compromised pod | Default-deny NetworkPolicy (only port 8000 in, nothing out); no service account token |
 | Policies that silently stop working | CI proves every rule in a real kind cluster with Kyverno on each pull request, and checks the production policy against every published digest |
 

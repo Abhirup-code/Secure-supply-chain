@@ -46,7 +46,13 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install --require-hashes -r .github/requirements/security-tools.txt
-      - run: pip-audit -r requirements-dev.txt --strict
+      # Every lock file, the ones for CI tools included. Those run with the same access to the
+      # build as the tests do. The files are fully pinned, so nothing has to be installed to read them.
+      - run: >-
+          pip-audit --strict --disable-pip --require-hashes
+          -r requirements-dev.txt
+          -r requirements-fuzz.txt
+          -r .github/requirements/security-tools.txt
 
   dependency-review:
     name: Dependency review
