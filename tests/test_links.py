@@ -208,3 +208,34 @@ def test_unicode_lookalike_internal_hosts_are_rejected(client, url):
 
 def test_international_domain_names_still_work(client):
     assert create(client, "https://b\u00fccher.example/").status_code == 201
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "2130706433",  # 127.0.0.1 as one number
+        "0x7f000001",
+        "0x7F.1",
+        "0177.0.0.1",  # octal
+        "127.1",
+        "10.1",
+        "192.168.257",
+        "2852039166",  # 169.254.169.254, the cloud metadata service
+        "0xa9fe.0xa9fe",
+        "0",
+        "127.1.",
+        "1.2.3.4.5",  # ends in a number, so a browser refuses it
+        "256.1.1.1",
+        "4294967296",
+        "08.1.1.1",
+    ],
+)
+def test_other_ways_to_write_an_internal_ipv4_address_are_rejected(client, host):
+    """A browser opens 127.0.0.1 for most of these. They were stored, because only the usual
+    four decimal numbers were recognized as an address."""
+    assert create(client, f"http://{host}/").status_code == 400
+
+
+@pytest.mark.parametrize("host", ["134744072", "8.8.2056", "0x08.8.8.8", "1password.com", "example.0x.com"])
+def test_public_addresses_and_names_with_numbers_still_work(client, host):
+    assert create(client, f"http://{host}/").status_code == 201

@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Fixed an internal-address blocklist bypass: `http://2130706433`, `http://0x7f.1`,
+  `http://0177.0.0.1`, and `http://127.1` all open 127.0.0.1 in a browser and were accepted.
+
 ## [1.2.0] - 2026-10-24
 
 ### Security

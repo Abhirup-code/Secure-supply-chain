@@ -28,6 +28,7 @@ MAX_URL_LENGTH = 2048
 ALLOWED_SCHEMES = {"http", "https"}
 BLOCKED_HOSTNAMES = {"localhost", "localhost.localdomain", "metadata.google.internal"}
 MAX_API_KEY_LENGTH = 256
+_NUMBER = re.compile(r"[0-9]+|0[xX][0-9a-fA-F]*")
 _SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 
 
@@ -45,19 +46,50 @@ def parse_api_key_hashes(value):
     return hashes
 
 
+def _ipv4_part(text):
+    """One number of an IPv4 address the way browsers read it: 127, 0177, or 0x7f."""
+    if text.lower().startswith("0x"):
+        return int(text[2:] or "0", 16)
+    return int(text, 8 if len(text) > 1 and text.startswith("0") else 10)
+
+
+def parse_ip(host):
+    """The address a browser would connect to for this host, or None if it is a name.
+
+    Browsers accept more than four decimal numbers: http://2130706433, http://0x7f.1, and
+    http://127.1 all open 127.0.0.1. Raises ValueError for a host that ends in a number but is
+    not an address, which browsers refuse too.
+    """
+    try:
+        return ipaddress.ip_address(host)
+    except ValueError:
+        parts = host.split(".")
+        if not _NUMBER.fullmatch(parts[-1]):
+            return None
+    if len(parts) > 4:
+        raise ValueError("not an IPv4 address")
+    *first, last = (_ipv4_part(p) for p in parts)
+    # The last number fills every byte that is left, so 127.1 is 127.0.0.1.
+    if any(n > 255 for n in first) or last >= 256 ** (4 - len(first)):
+        raise ValueError("not an IPv4 address")
+    return ipaddress.IPv4Address(sum(n << (24 - 8 * i) for i, n in enumerate(first)) + last)
+
+
 def is_internal_host(hostname):
     """Return True if a link points at a loopback, private, link-local, or reserved address.
 
     This stops short links being used to send people to internal systems or the cloud
     metadata service (169.254.169.254). Hostnames are not resolved; only names and IP
-    literals are checked.
+    literals are checked, including the short, octal, and hex forms of an IPv4 address.
     """
     host = (hostname or "").strip(".").lower()
     if host in BLOCKED_HOSTNAMES or host.endswith(".localhost"):
         return True
     try:
-        ip = ipaddress.ip_address(host)
+        ip = parse_ip(host)
     except ValueError:
+        return True  # a number that is not an address leads nowhere useful, so refuse it
+    if ip is None:
         return False
     return (
         ip.is_private
