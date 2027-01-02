@@ -254,6 +254,10 @@ def create_app(db_path=None, rate_limit=None, api_key_hashes=None):
             return jsonify(error="invalid URL"), 400
         if parsed.scheme.lower() not in ALLOWED_SCHEMES or not parsed.netloc:
             return jsonify(error="only http and https URLs are allowed"), 400
+        if "@" in parsed.netloc:
+            # https://bank.com@evil.example goes to evil.example. Behind a short link nobody sees
+            # that coming, and a real password in a link would be public through the stats page.
+            return jsonify(error="url must not contain a username or password"), 400
         if is_internal_host(hostname):
             return jsonify(error="links to internal or private addresses are not allowed"), 400
         db = get_db()

@@ -15,6 +15,8 @@ All notable changes to this project are listed here. The format follows
   `metadata.google.internal`, used to be.
 - URLs containing a backslash are refused. `http://localhost\@example.com` was checked as
   `example.com` and opens `localhost` in a browser.
+- URLs with a username or password are refused. `https://bank.com@evil.example` is a common
+  phishing trick, and real credentials in a link would be readable by anyone with its code.
 
 ## [1.2.0] - 2026-10-24
 

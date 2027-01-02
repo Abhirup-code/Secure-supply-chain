@@ -290,3 +290,16 @@ def test_url_with_a_backslash_is_rejected(client, url):
 
 def test_an_encoded_backslash_is_fine(client):
     assert create(client, "https://example.com/a%5Cb").status_code == 201
+
+
+@pytest.mark.parametrize(
+    "url", ["https://bank.com@evil.example/", "https://user:secret@example.com/", "https://@example.com/"]
+)
+def test_url_with_a_username_or_password_is_rejected(client, url):
+    r = create(client, url)
+    assert r.status_code == 400
+    assert "username" in r.get_json()["error"]
+
+
+def test_an_at_sign_after_the_host_is_fine(client):
+    assert create(client, "https://example.com/@user?mail=a@b.example").status_code == 201
