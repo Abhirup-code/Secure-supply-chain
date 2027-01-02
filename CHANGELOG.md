@@ -26,6 +26,7 @@ All notable changes to this project are listed here. The format follows
 - pip-audit checks every lock file. The CI tools' own file was left out and held a `filelock`
   with published CVEs, now upgraded.
 - CI runs the ZAP scanner from an image pinned by digest. It followed the moving `stable` tag.
+- The base image moves from Python 3.14.9 to 3.14.11, which fixes CVE-2026-115557 (critical).
 
 ### Fixed
 - A URL with an unpaired surrogate (half of an emoji) caused a server error. The fuzzer was
