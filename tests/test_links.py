@@ -313,3 +313,10 @@ def test_url_with_half_a_character_is_rejected(client, url):
 
 def test_a_whole_emoji_still_works(client):
     assert create(client, "https://example.com/\U0001f525").status_code == 201
+
+
+def test_a_head_request_is_not_a_hit(client):
+    """Link checkers and chat previews ask with HEAD. Each one counted as a visitor."""
+    code = create(client, "https://example.com").get_json()["code"]
+    assert client.head(f"/{code}").headers["Location"] == "https://example.com"
+    assert client.get(f"/api/links/{code}").get_json()["hits"] == 0

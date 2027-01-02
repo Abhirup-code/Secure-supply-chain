@@ -299,8 +299,9 @@ def create_app(db_path=None, rate_limit=None, api_key_hashes=None):
         row = db.execute("SELECT url FROM links WHERE code = ?", (code,)).fetchone()
         if row is None:
             abort(404)
-        db.execute("UPDATE links SET hits = hits + 1 WHERE code = ?", (code,))
-        db.commit()
+        if request.method == "GET":  # Flask sends HEAD here too, and that is a check, not a visit
+            db.execute("UPDATE links SET hits = hits + 1 WHERE code = ?", (code,))
+            db.commit()
         return redirect(row["url"], code=302)
 
     return app
