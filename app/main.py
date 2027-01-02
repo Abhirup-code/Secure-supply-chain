@@ -26,6 +26,8 @@ from flask import Flask, abort, g, jsonify, redirect, request
 from werkzeug.exceptions import HTTPException
 
 MAX_URL_LENGTH = 2048
+# The longest URL, every character written as a \\uXXXX pair (12 bytes), and room for the JSON.
+MAX_BODY_BYTES = 32 * 1024
 ALLOWED_SCHEMES = {"http", "https"}
 # Endings that only mean something inside a private network. .internal is reserved for that use, and
 # cloud providers put instance names under it; .local is for devices on the same network.
@@ -173,6 +175,7 @@ def load_api_key_hashes_setting():
 def create_app(db_path=None, rate_limit=None, api_key_hashes=None):
     app = Flask(__name__)
     app.config["DB_PATH"] = db_path or os.environ.get("DB_PATH", "/data/links.db")
+    app.config["MAX_CONTENT_LENGTH"] = MAX_BODY_BYTES
     limit = rate_limit if rate_limit is not None else int(os.environ.get("RATE_LIMIT_PER_MINUTE", "30"))
     limiter = RateLimiter(limit=limit)
     if api_key_hashes is None:

@@ -15,7 +15,7 @@ A short threat model for the app and its delivery pipeline. Each threat maps to 
 | Spoofing | A link dressed up as another site (`https://bank.com@evil.example`) | URLs with a username or password are rejected |
 | Tampering / header injection | Control characters (newline, tab) inside a URL | Rejected at creation; found and verified by fuzzing |
 | Denial of service | Malformed JSON, non-object bodies, unparseable hosts or ports causing server errors | Validated and rejected with 400; Atheris fuzzes these inputs on every PR |
-| Denial of service | Very large payloads | URL length limit (2,048 characters) |
+| Denial of service | Very large payloads | Request body limit (32 KB) and URL length limit (2,048 characters) |
 | Denial of service / spam | Flooding the API with link creation | Rate limit per IPv4 address or IPv6 /64 network on creating and deleting links (default 30/minute) returning 429 with `Retry-After` |
 | Information disclosure | Clickjacking, MIME sniffing | CSP `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff` headers |
 

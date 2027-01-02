@@ -46,6 +46,7 @@ paths:
               schema: { $ref: "#/components/schemas/Link" }
         "400": { description: Missing, too long, non-http(s), or internal URL }
         "401": { description: Missing or invalid API key }
+        "413": { description: Request body over 32 KB }
         "429": { description: Rate limit exceeded (see the Retry-After header) }
   /api/links/{code}:
     parameters:

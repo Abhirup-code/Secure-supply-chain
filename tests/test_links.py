@@ -381,3 +381,16 @@ def test_a_crash_says_nothing_about_the_cause(client, monkeypatch):
     assert r.status_code == 500
     assert "division" not in r.get_data(as_text=True)
     assert r.get_json()["error"]
+
+
+def test_a_huge_body_is_refused_before_it_is_read(client):
+    """30 MB was read and parsed to find out that the URL in it was too long."""
+    r = create(client, "https://example.com/" + "a" * 100_000)
+    assert r.status_code == 413
+    assert r.get_json()["error"]
+
+
+def test_the_longest_url_fits_however_it_is_escaped(client):
+    url = "https://example.com/" + "\U0001f525" * (2048 - 20)
+    assert len(url) == 2048
+    assert create(client, url).status_code == 201
